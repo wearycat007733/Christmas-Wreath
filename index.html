@@ -1,0 +1,188 @@
+#   
+<!DOCTYPE html>  
+<html lang="zh-Hant">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  
+  <title>單檔產生器 — Christmas Wreath</title>  
+  <style>  
+    body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background:#faf6f0; color:#3e352f; max-width:720px; margin:36px auto; padding:0 16px; }  
+    .card { background:#fff; border:1px solid #e7dfd4; border-radius:16px; padding:22px; box-shadow:0 8px 24px rgba(62,53,47,.06); }  
+    button { background:#3e2b20; color:#fff; border:0; border-radius:10px; padding:11px 18px; font-size:15px; cursor:pointer; margin-top:12px; }  
+    button:disabled { opacity:.45; cursor:not-allowed; }  
+    pre { background:#f5f0e8; padding:12px; border-radius:10px; font-size:12px; white-space:pre-wrap; max-height:260px; overflow:auto; }  
+  </style>  
+</head>  
+<body>  
+  <div class="card">  
+    <h1 style="margin:0 0 8px;font-size:1.25rem;">Christmas Wreath 單檔產生器</h1>  
+    <p style="margin:0 0 12px;color:#7a6e65;font-size:.92rem;">選取你手邊的所有圖片（可複選），會直接把圖片轉成 Data URL 寫進單一 <code>index.html</code> 並下載。</p>  
+    <input id="imgInput" type="file" multiple accept="image/*" />  
+    <div><button id="buildBtn" disabled>下載單一 index.html</button></div>  
+    <pre id="status">尚未選取圖片。</pre>  
+  </div>  
+  <script>  
+    const EXPECTED = [  
+      "IMG_4329.png","IMG_4328.png","IMG_4345.png","IMG_4330.png","IMG_4350.png",  
+      "IMG_4346.jpeg","IMG_4347.jpeg","IMG_4348.jpeg","IMG_4349.jpeg",  
+      "IMG_4331.png","IMG_4332.png","IMG_4333.png","IMG_4334.png","IMG_4335.png",  
+      "IMG_4336.png","IMG_4337.png","IMG_4338.jpeg","IMG_4339.png","IMG_4340.png",  
+      "IMG_4341.png","IMG_4342.png","IMG_4343.png","IMG_4344.png","merry_christmas.png"  
+    ];  
+    const imgInput = document.getElementById("imgInput");  
+    const buildBtn = document.getElementById("buildBtn");  
+    const statusEl = document.getElementById("status");  
+    let filesMap = new Map();  
+  
+    imgInput.addEventListener("change", () => {  
+      filesMap = new Map([...imgInput.files].map(f => [f.name, f]));  
+      const missing = EXPECTED.filter(n => !filesMap.has(n));  
+      statusEl.textContent =  
+        `已選取 ${filesMap.size} 個檔案。\n` +  
+        (missing.length ? `缺少（將留空或需改檔名）：\n- ${missing.join("\n- ")}` : "所有預期檔名都已齊全！");  
+      buildBtn.disabled = filesMap.size === 0;  
+    });  
+  
+    const readDataUrl = (file) => new Promise((res, rej) => {  
+      const r = new FileReader();  
+      r.onload = () => res(r.result);  
+      r.onerror = rej;  
+      r.readAsDataURL(file);  
+    });  
+  
+    buildBtn.addEventListener("click", async () => {  
+      buildBtn.disabled = true;  
+      const mapObj = {};  
+      for (const [name, file] of filesMap.entries()) mapObj[name] = await readDataUrl(file);  
+  
+      const template = `<!DOCTYPE html>  
+<html lang="zh-Hant">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />  
+  <title>Christmas Wreath — weary.cat</title>  
+  <style>  
+    :root { --bg-page:#faf6f0; --panel-bg:#fff; --accent:#3e2b20; --text-main:#3e352f; --text-sub:#7a6e65; --border:#e7dfd4; }  
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }  
+    body { margin:0; padding:16px 14px 48px; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:var(--bg-page); color:var(--text-main); display:flex; flex-direction:column; align-items:center; min-height:100vh; }  
+    header { text-align:center; margin-bottom:14px; width:100%; max-width:440px; }  
+    .title-img { width:100%; max-width:360px; height:auto; display:block; margin:0 auto; mix-blend-mode:multiply; }  
+    .app-container { width:100%; max-width:980px; display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; }  
+    .canvas-wrapper { flex:1 1 320px; max-width:440px; width:100%; background:var(--panel-bg); padding:12px; border-radius:16px; border:1px solid var(--border); box-shadow:0 10px 28px rgba(62,53,47,.08); }  
+    .canvas-stage { position:relative; width:100%; aspect-ratio:4/6; border-radius:10px; overflow:hidden; background:#efe7d8; touch-action:none; }  
+    canvas { display:block; width:100%; height:100%; cursor:grab; }  
+    .controls { flex:1 1 320px; max-width:460px; width:100%; display:flex; flex-direction:column; gap:16px; }  
+    .card { background:var(--panel-bg); border:1px solid var(--border); border-radius:16px; padding:16px; }  
+    .ornament-title-img { width:210px; max-width:75%; height:auto; display:block; margin:0 auto 12px; mix-blend-mode:multiply; }  
+    .ornament-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); gap:8px; }  
+    .ornament-btn { background:#faf6f0; border:1.5px solid var(--border); border-radius:12px; padding:6px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; }  
+    .ornament-btn.dark-preview { background:#a67e5d; border-color:#8c6a4a; }  
+    .ornament-btn.dark-preview span { color:#fffaf4; }  
+    .ornament-btn img { width:52px; height:52px; object-fit:contain; }  
+    .ornament-btn span { font-size:.68rem; color:var(--text-sub); }  
+    .adjust-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; font-size:.85rem; }  
+    .adjust-row label { width:42px; color:var(--text-sub); }  
+    .adjust-row input[type="range"] { flex:1; accent-color:var(--accent); }  
+    .btn-row,.bg-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; }  
+    .btn-row { display:flex; }  
+    .bg-thumb { width:100%; aspect-ratio:4/6; border-radius:8px; border:2px solid transparent; overflow:hidden; padding:0; background:none; cursor:pointer; }  
+    .bg-thumb.active { border-color:var(--accent); }  
+    .bg-thumb img { width:100%; height:100%; object-fit:cover; display:block; }  
+    button,.file-label { font-family:inherit; font-size:.88rem; border:none; border-radius:10px; padding:10px 12px; cursor:pointer; display:inline-flex; justify-content:center; }  
+    .btn-secondary { background:#f2ebe2; color:var(--text-main); flex:1; }  
+    .btn-danger { background:#f7e4e2; color:#a94438; flex:1; }  
+    .done-btn-img { background:none; width:100%; }  
+    .done-btn-img img { width:185px; max-width:70%; mix-blend-mode:multiply; }  
+    input[type="file"] { display:none; }  
+    .modal-backdrop { position:fixed; inset:0; background:rgba(30,26,22,.65); display:none; align-items:center; justify-content:center; padding:20px; z-index:100; }  
+    .modal-backdrop.open { display:flex; }  
+    .modal-content { background:#fff; border-radius:16px; padding:18px; max-width:380px; width:100%; text-align:center; }  
+    .modal-content img { width:100%; aspect-ratio:4/6; object-fit:contain; border-radius:8px; margin:10px 0 14px; }  
+  </style>  
+</head>  
+<body>  
+  <header><img id="hdrImg" alt="Christmas Wreath" class="title-img" /></header>  
+  <main class="app-container">  
+    <section class="canvas-wrapper">  
+      <div class="canvas-stage"><canvas id="wreathCanvas" width="1200" height="1800"></canvas></div>  
+    </section>  
+    <section class="controls">  
+      <div class="card"><img id="ornHdrImg" alt="Christmas Ornament" class="ornament-title-img" /><div class="ornament-grid" id="ornamentList"></div></div>  
+      <div class="card">  
+        <div class="adjust-row"><label for="scaleSlider">大小</label><input type="range" id="scaleSlider" min="0.4" max="2.2" step="0.05" value="1" disabled /></div>  
+        <div class="adjust-row"><label for="rotateSlider">旋轉</label><input type="range" id="rotateSlider" min="-180" max="180" step="1" value="0" disabled /></div>  
+        <div class="btn-row"><button type="button" class="btn-danger" id="deleteBtn" disabled>刪除選取</button><button type="button" class="btn-secondary" id="clearBtn">全部清空</button></div>  
+      </div>  
+      <div class="card">  
+        <div class="bg-grid" id="bgGrid"></div>  
+        <label class="file-label btn-secondary" style="width:100%;" for="bgUploadInput">上傳我的照片當背景</label>  
+        <input type="file" id="bgUploadInput" accept="image/*" />  
+      </div>  
+      <button type="button" class="done-btn-img" id="exportBtn"><img id="doneImg" alt="DONE" /></button>  
+    </section>  
+  </main>  
+  <div class="modal-backdrop" id="previewModal"><div class="modal-content"><img id="previewImage" alt="預覽" /><button type="button" class="btn-secondary" style="width:100%;" id="closeModalBtn">繼續編輯</button></div></div>  
+  <script>  
+    const ASSETS = ${JSON.stringify(mapObj)};  
+    const CANVAS_W = 1200, CANVAS_H = 1800;  
+    const canvas = document.getElementById("wreathCanvas"), ctx = canvas.getContext("2d");  
+    const BGS = [["bg1","暖棕","IMG_4346.jpeg"],["bg2","橄欖綠","IMG_4347.jpeg"],["bg3","鐵鏽紅","IMG_4348.jpeg"],["bg4","奶油米","IMG_4349.jpeg"]];  
+    const ORNS = [  
+      ["o1","紅蝴蝶結","IMG_4331.png",.34,false],["o2","小鈴鐺","IMG_4332.png",.30,false],["o3","紅果綠葉","IMG_4333.png",.32,false],  
+      ["o4","松果","IMG_4334.png",.32,false],["o5","白果葉","IMG_4335.png",.32,false],["o6","黃蝴蝶結","IMG_4336.png",.38,false],  
+      ["o7","黃圓球","IMG_4337.png",.28,false],["o8","小星星","IMG_4338.jpeg",.28,false],["o9","黃葉枝右","IMG_4339.png",.34,false],  
+      ["o10","黃葉枝左","IMG_4340.png",.34,false],["o11","橡果","IMG_4341.png",.28,false],["o12","聖誕白貓","IMG_4342.png",.34,false],  
+      ["o13","聖誕黑貓","IMG_4343.png",.34,false],["o14","聖誕小狗","IMG_4344.png",.34,false],["o15","草寫字","merry_christmas.png",.56,true]  
+    ];  
+    if (ASSETS["IMG_4329.png"]) hdrImg.src = ASSETS["IMG_4329.png"];  
+    if (ASSETS["IMG_4345.png"]) ornHdrImg.src = ASSETS["IMG_4345.png"];  
+    if (ASSETS["IMG_4328.png"]) doneImg.src = ASSETS["IMG_4328.png"];  
+    let bgImage=null, isCustomBg=false, wreathImage=null, watermarkImage=null, loaded={}, placed=[], sel=-1, drag=false, ox=0, oy=0;  
+    const loadImg = (src) => new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });  
+    function cleanWhite(img, skip){ const c=document.createElement("canvas"); c.width=img.naturalWidth; c.height=img.naturalHeight; const x=c.getContext("2d"); x.drawImage(img,0,0); if(!skip){ const d=x.getImageData(0,0,c.width,c.height); for(let i=0;i<d.data.length;i+=4) if(d.data[i+3]&&d.data[i]>=248&&d.data[i+1]>=248&&d.data[i+2]>=248) d.data[i+3]=0; x.putImageData(d,0,0); } return c; }  
+    function drawCover(t,img,w,h){ const ir=img.width/img.height,tr=w/h; const dw=ir>tr?h*ir:w,dh=ir>tr?h:w/ir; t.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh); }  
+    function itemSize(it){ const a=loaded[it.id],b=CANVAS_W*a.base,r=a.c.width/a.c.height; return r>=1?{w:b*it.s,h:b*it.s/r}:{h:b*it.s,w:b*it.s*r}; }  
+    function render(show=true){  
+      ctx.fillStyle="#efe7d8"; ctx.fillRect(0,0,CANVAS_W,CANVAS_H);  
+      if(bgImage) drawCover(ctx,bgImage,CANVAS_W,CANVAS_H);  
+      if(wreathImage){ const w=CANVAS_W*.96,h=w/(wreathImage.width/wreathImage.height); ctx.drawImage(wreathImage,(CANVAS_W-w)/2,CANVAS_H*.48-h/2,w,h); }  
+      placed.forEach((it,i)=>{ const a=loaded[it.id]; if(!a) return; const {w,h}=itemSize(it); ctx.save(); ctx.translate(it.x,it.y); ctx.rotate(it.r*Math.PI/180); ctx.drawImage(a.c,-w/2,-h/2,w,h); if(show&&i===sel){ ctx.strokeStyle="rgba(62,43,32,.78)"; ctx.lineWidth=4; ctx.setLineDash([12,8]); ctx.strokeRect(-w/2,-h/2,w,h); } ctx.restore(); });  
+      if(isCustomBg&&watermarkImage) drawCover(ctx,watermarkImage,CANVAS_W,CANVAS_H);  
+    }  
+    function sync(){ const ok=sel>=0; scaleSlider.disabled=rotateSlider.disabled=deleteBtn.disabled=!ok; if(ok){ scaleSlider.value=placed[sel].s; rotateSlider.value=placed[sel].r; } }  
+    const pt=(e)=>{ const r=canvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*(CANVAS_W/r.width),y:(e.clientY-r.top)*(CANVAS_H/r.height)}; };  
+    canvas.addEventListener("pointerdown",(e)=>{ const p=pt(e); sel=-1; for(let i=placed.length-1;i>=0;i--){ const it=placed[i],{w,h}=itemSize(it),rad=-it.r*Math.PI/180,dx=p.x-it.x,dy=p.y-it.y; if(Math.abs(dx*Math.cos(rad)-dy*Math.sin(rad))<=w*.38&&Math.abs(dx*Math.sin(rad)+dy*Math.cos(rad))<=h*.38){ sel=i; break; } } if(sel>=0){ drag=true; const it=placed.splice(sel,1)[0]; placed.push(it); sel=placed.length-1; ox=p.x-it.x; oy=p.y-it.y; canvas.setPointerCapture(e.pointerId); } sync(); render(); });  
+    canvas.addEventListener("pointermove",(e)=>{ if(!drag||sel<0) return; const p=pt(e); placed[sel].x=p.x-ox; placed[sel].y=p.y-oy; render(); });  
+    canvas.addEventListener("pointerup",(e)=>{ if(drag){ drag=false; canvas.releasePointerCapture(e.pointerId); } });  
+    scaleSlider.addEventListener("input",()=>{ if(sel>=0){ placed[sel].s=parseFloat(scaleSlider.value); render(); } });  
+    rotateSlider.addEventListener("input",()=>{ if(sel>=0){ placed[sel].r=parseFloat(rotateSlider.value); render(); } });  
+    deleteBtn.addEventListener("click",()=>{ if(sel>=0){ placed.splice(sel,1); sel=-1; sync(); render(); } });  
+    clearBtn.addEventListener("click",()=>{ placed=[]; sel=-1; sync(); render(); });  
+    bgUploadInput.addEventListener("change",async(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=async(ev)=>{ bgImage=await loadImg(ev.target.result); isCustomBg=true; render(); }; r.readAsDataURL(f); });  
+    exportBtn.addEventListener("click",()=>{ render(false); const u=canvas.toDataURL("image/jpeg",.92); render(); previewImage.src=u; previewModal.classList.add("open"); const a=document.createElement("a"); a.download="christmas-wreath-4x6.jpg"; a.href=u; a.click(); });  
+    closeModalBtn.addEventListener("click",()=>previewModal.classList.remove("open"));  
+    (async()=>{  
+      for(const [id,name,src] of BGS){ const b=document.createElement("button"); b.type="button"; b.className="bg-thumb"+(id==="bg1"?" active":""); if(ASSETS[src]) b.innerHTML='<img src="'+ASSETS[src]+'" />'; b.onclick=async()=>{ if(!ASSETS[src]) return; bgImage=await loadImg(ASSETS[src]); isCustomBg=false; document.querySelectorAll(".bg-thumb").forEach(x=>x.classList.remove("active")); b.classList.add("active"); render(); }; bgGrid.appendChild(b); }  
+      if(ASSETS["IMG_4346.jpeg"]) bgImage=await loadImg(ASSETS["IMG_4346.jpeg"]);  
+      if(ASSETS["IMG_4330.png"]) wreathImage=cleanWhite(await loadImg(ASSETS["IMG_4330.png"]),false);  
+      if(ASSETS["IMG_4350.png"]) watermarkImage=await loadImg(ASSETS["IMG_4350.png"]);  
+      for(const [id,name,src,base,dark] of ORNS){ if(!ASSETS[src]) continue; const c=cleanWhite(await loadImg(ASSETS[src]),dark); loaded[id]={c,base}; const b=document.createElement("button"); b.type="button"; b.className="ornament-btn"+(dark?" dark-preview":""); b.innerHTML='<img src="'+c.toDataURL("image/png")+'" /><span>'+name+'</span>'; b.onclick=()=>{ placed.push({id,x:CANVAS_W/2+(id==="o15"?0:(Math.random()-.5)*160),y:CANVAS_H*.48+(id==="o15"?0:(Math.random()-.5)*160),s:1,r:id==="o15"?0:Math.round((Math.random()-.5)*18)}); sel=placed.length-1; sync(); render(); }; ornamentList.appendChild(b); }  
+      render();  
+    })();  
+  <\/script>  
+</body>  
+</html>`;  
+  
+      const blob = new Blob([template], { type: "text/html;charset=utf-8" });  
+      const url = URL.createObjectURL(blob);  
+      const a = document.createElement("a");  
+      a.href = url;  
+      a.download = "index.html";  
+      a.click();  
+      URL.revokeObjectURL(url);  
+      statusEl.textContent += "\n\n已下載單一 index.html。";  
+      buildBtn.disabled = false;  
+    });  
+  </script>  
+</body>  
+</html>  
